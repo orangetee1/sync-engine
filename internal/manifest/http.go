@@ -19,6 +19,11 @@ type Client struct {
 }
 
 func NewClient(server, token string) (*Client, error) {
+	return NewClientWithTransport(server, token, nil)
+}
+
+// NewClientWithTransport keeps the delivery client's timeout and redirect policy.
+func NewClientWithTransport(server, token string, transport http.RoundTripper) (*Client, error) {
 	u, err := url.Parse(server)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
 		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
@@ -26,7 +31,7 @@ func NewClient(server, token string) (*Client, error) {
 	}
 	return &Client{
 		base: strings.TrimRight(u.String(), "/"), token: token,
-		http: &http.Client{Timeout: 15 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error {
+		http: &http.Client{Transport: transport, Timeout: 15 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
 	}, nil
